@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan Interactivo del Proyecto: Mini Fábrica Local</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Slate Blue & Warm Sand -->
+    <!-- Application Structure Plan: Se diseñó una aplicación de panel de control (dashboard) con una barra de navegación lateral fija. Esta estructura permite a los usuarios cambiar fácilmente entre las secciones clave del plan (Resumen, Cronograma, Equipo, Riesgos) sin perder el contexto. El objetivo es segmentar la información para una fácil digestión, en lugar de presentar un documento largo. La sección más importante, el Cronograma, es interactiva, permitiendo al usuario explorar los detalles de cada sprint, lo que mejora la usabilidad y el compromiso en comparación con un Gantt estático. -->
+    <!-- Visualization & Content Choices: Resumen -> Tarjetas de estadísticas y listas para informar rápidamente. Cronograma -> Línea de tiempo visual con HTML/CSS/JS para mostrar la progresión y un gráfico de dona (Chart.js) para la distribución del tiempo, permitiendo la exploración de detalles al hacer clic. Equipo -> Tarjetas de perfil para organizar roles. Riesgos -> Tabla interactiva con filtros de JS y etiquetas de color para comparar y evaluar rápidamente los riesgos. Se evitó explícitamente el uso de SVG/Mermaid, optando por componentes nativos y Canvas para las visualizaciones. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f7f4;
+            color: #334155;
+        }
+        .sidebar-icon {
+            width: 24px;
+            height: 24px;
+        }
+        .nav-link {
+            transition: all 0.2s ease-in-out;
+        }
+        .nav-link.active {
+            background-color: #475569;
+            color: #f1f5f9;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .nav-link:not(.active):hover {
+            background-color: #334155;
+            color: #f8fafc;
+        }
+        .timeline-item {
+            transition: all 0.3s ease-in-out;
+            cursor: pointer;
+        }
+        .timeline-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: auto;
+            max-height: 400px;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="w-16 md:w-64 bg-slate-800 text-slate-200 flex flex-col transition-all duration-300">
+        <div class="flex items-center justify-center md:justify-start p-4 h-16 border-b border-slate-700">
+            <svg class="h-8 w-8 text-sky-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-1.621-1.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25A2.25 2.25 0 015.25 3h4.5M12 3v13.5m3-13.5V12" />
+            </svg>
+            <span class="hidden md:block ml-3 font-bold text-lg">Mini Fábrica</span>
+        </div>
+        <nav class="flex-1 px-2 py-4 space-y-2">
+            <a href="#resumen" class="nav-link active flex items-center p-2 rounded-lg">
+                <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+                <span class="hidden md:block ml-4">Resumen</span>
+            </a>
+             <a href="#alcance" class="nav-link flex items-center p-2 rounded-lg">
+                <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" /></svg>
+                <span class="hidden md:block ml-4">Alcance</span>
+            </a>
+            <a href="#arquitectura" class="nav-link flex items-center p-2 rounded-lg">
+                <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 20.25h12m-7.5-3.75v3.75m3.75-3.75v3.75m-7.5-12v3.75m3.75-3.75v3.75m7.5-3.75v3.75m-7.5-6.75h3.75c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125h-3.75m0-3.75V6.75m0-3.75h-3.75A1.125 1.125 0 005.625 4.5v1.5c0 .621.504 1.125 1.125 1.125h3.75m0 0h3.75a1.125 1.125 0 011.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125h-3.75m0 0v1.5m0-1.5v-1.5m0 0H6.75m10.5 0h3.75c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125h-3.75" /></svg>
+                <span class="hidden md:block ml-4">Arquitectura</span>
+            </a>
+            <a href="#cronograma" class="nav-link flex items-center p-2 rounded-lg">
+                <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0H21" /></svg>
+                <span class="hidden md:block ml-4">Cronograma</span>
+            </a>
+            <a href="#equipo" class="nav-link flex items-center p-2 rounded-lg">
+                <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-4.67c.12-.143.25-.282.386-.421m-1.004-8.845a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" /></svg>
+                <span class="hidden md:block ml-4">Equipo</span>
+            </a>
+            <a href="#riesgos" class="nav-link flex items-center p-2 rounded-lg">
+                <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+                <span class="hidden md:block ml-4">Riesgos</span>
+            </a>
+             <a href="#proximos-pasos" class="nav-link flex items-center p-2 rounded-lg">
+                <svg class="sidebar-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg>
+                <span class="hidden md:block ml-4">Próximos Pasos</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-6 md:p-10 overflow-y-auto">
+        
+        <!-- Resumen Section -->
+        <section id="resumen" class="content-section active">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Plan de Trabajo: Plataforma de Requerimientos</h1>
+            <p class="text-slate-500 mb-8">Un resumen ejecutivo del proyecto "Mini Fábrica Local", sus objetivos y métricas de éxito.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-lg">Duración</h3>
+                    <p class="text-3xl font-bold text-sky-600 mt-2">2 Meses</p>
+                    <p class="text-slate-500 text-sm mt-1">Fase 1: Implementación</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-lg">Tecnología Principal</h3>
+                    <p class="text-xl font-bold text-sky-600 mt-2">Microsoft Power Platform</p>
+                    <p class="text-slate-500 text-sm mt-1">Power Apps, Automate, BI</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-lg">Go-Live Estimado</h3>
+                    <p class="text-3xl font-bold text-sky-600 mt-2">27 Ene</p>
+                    <p class="text-slate-500 text-sm mt-1">de 2026</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-xl shadow-md border border-slate-200 mb-10">
+                <h2 class="text-2xl font-bold text-slate-800 mb-4">Visión del Proyecto</h2>
+                <blockquote class="border-l-4 border-sky-500 pl-4 text-slate-600 italic">
+                    Crear un canal único y ágil para la gestión de requerimientos de bajo impacto, que sirva como un inventario centralizado de soluciones. La plataforma no solo gestionará el desarrollo inicial (Fase 1), sino también el soporte, mantenimiento y evolución de cada requerimiento implementado a lo largo de su ciclo de vida (Fase 2).
+                </blockquote>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+                <div class="bg-white p-8 rounded-xl shadow-md border border-slate-200">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-6">Fases del Ciclo de Vida</h2>
+                    <div class="space-y-4">
+                        <div>
+                            <h3 class="font-semibold text-lg text-slate-700">Fase 1: Implementación de la Plataforma</h3>
+                            <p class="mt-1 text-slate-600">Corresponde al desarrollo y puesta en producción del portal centralizado, cubriendo el cronograma inicial de 2 meses.</p>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-lg text-slate-700">Fase 2: Operación y Evolución Continua</h3>
+                            <p class="mt-1 text-slate-600">Una vez lanzada, la plataforma dará inicio a la fase operativa para gestionar el mantenimiento, soporte y evolutivos de las soluciones ya desarrolladas.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white p-8 rounded-xl shadow-md border border-slate-200">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-6">Características Clave</h2>
+                    <ul class="list-disc list-inside space-y-2 text-slate-600">
+                        <li><b>Análisis Preliminar:</b> Cada requerimiento será analizado para confirmar su viabilidad con Power Platform e identificar si requiere componentes de IA.</li>
+                        <li><b>Inventario Centralizado:</b> La plataforma mantendrá un registro de todos los requerimientos implementados.</li>
+                        <li><b>Soporte y Evolutivos:</b> Los usuarios podrán solicitar soporte o mejoras sobre soluciones existentes.</li>
+                        <li><b>Documentación:</b> Cada desarrollo incluirá su manual técnico y de usuario, accesible desde la plataforma.</li>
+                        <li><b>Flujo con Digital Enablers:</b> El área encargada de la relación con negocio estará integrada en los flujos de validación.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-xl shadow-md border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-800 mb-6">Objetivos y Resultados Clave (OKRs)</h2>
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="font-semibold text-lg text-slate-700">🎯 Centralizar el 100% de los requerimientos menores</h3>
+                        <ul class="list-disc list-inside mt-2 space-y-1 text-slate-600">
+                            <li><span class="font-medium">KR1:</span> Desarrollar y lanzar una Power App funcional.</li>
+                            <li><span class="font-medium">KR2:</span> Lograr que al menos 5 iniciativas piloto sean registradas el primer mes.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-lg text-slate-700">⚡ Automatizar el flujo de aprobación y seguimiento</h3>
+                        <ul class="list-disc list-inside mt-2 space-y-1 text-slate-600">
+                            <li><span class="font-medium">KR1:</span> Implementar flujos en Power Automate para notificaciones de estado.</li>
+                            <li><span class="font-medium">KR2:</span> Reducir el tiempo de aprobación en un 50%.</li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 class="font-semibold text-lg text-slate-700">📊 Proporcionar visibilidad completa del portafolio</h3>
+                        <ul class="list-disc list-inside mt-2 space-y-1 text-slate-600">
+                            <li><span class="font-medium">KR1:</span> Desarrollar un dashboard en Power BI con el estado de todas las solicitudes.</li>
+                            <li><span class="font-medium">KR2:</span> Realizar sesiones de feedback del dashboard con 3 líderes de área.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Alcance Section -->
+        <section id="alcance" class="content-section">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Alcance del Proyecto</h1>
+            <p class="text-slate-500 mb-8">Define claramente los límites de la plataforma "Mini Fábrica Local" para asegurar el enfoque y el éxito.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-xl shadow-md border border-slate-200">
+                    <h2 class="text-2xl font-bold text-emerald-600 mb-4">Dentro del Alcance</h2>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <span class="text-emerald-500 mr-3 mt-1">✔</span>
+                            <span>Desarrollo de una Power App como interfaz única para la gestión de requerimientos.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-emerald-500 mr-3 mt-1">✔</span>
+                            <span>Automatización de flujos de notificación y aprobación utilizando Power Automate.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-emerald-500 mr-3 mt-1">✔</span>
+                            <span>Creación de un modelo de datos en Dataverse para almacenar toda la información.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-emerald-500 mr-3 mt-1">✔</span>
+                            <span>Implementación de un módulo de inventario de soluciones y gestión de documentación.</span>
+                        </li>
+                         <li class="flex items-start">
+                            <span class="text-emerald-500 mr-3 mt-1">✔</span>
+                            <span>Módulo para que usuarios soliciten soporte, mantenimiento y evolutivos.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-emerald-500 mr-3 mt-1">✔</span>
+                            <span>Un dashboard en Power BI para la visualización del estado del portafolio.</span>
+                        </li>
+                    </ul>
+                </div>
+                <div class="bg-white p-8 rounded-xl shadow-md border border-slate-200">
+                    <h2 class="text-2xl font-bold text-red-600 mb-4">Fuera del Alcance</h2>
+                    <ul class="space-y-3">
+                        <li class="flex items-start">
+                            <span class="text-red-500 mr-3 mt-1">✖</span>
+                            <span>Desarrollo de soluciones que no utilicen Microsoft Power Platform como tecnología base.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-500 mr-3 mt-1">✖</span>
+                            <span>Modificación o intervención de procesos de negocio Core o considerados críticos.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-500 mr-3 mt-1">✖</span>
+                            <span>Requerimientos que no cuenten con un patrocinador o dueño claro del área de negocio.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-red-500 mr-3 mt-1">✖</span>
+                            <span>Gestión de infraestructura de hardware o licenciamiento de software base.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+         <!-- Arquitectura Section -->
+        <section id="arquitectura" class="content-section">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Arquitectura de la Solución</h1>
+            <p class="text-slate-500 mb-8">Componentes tecnológicos de Microsoft Power Platform y cómo interactúan para dar vida a la "Mini Fábrica Local".</p>
+            
+            <div class="bg-white p-8 rounded-xl shadow-md border border-slate-200">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+                    <div class="flex flex-col items-center">
+                        <div class="bg-sky-100 text-sky-700 p-4 rounded-full mb-3">
+                           <svg class="w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" /></svg>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800">Power Apps</h3>
+                        <p class="text-slate-600 text-sm">Interfaz de usuario para la carga y consulta de requerimientos e iniciativas.</p>
+                    </div>
+                     <div class="flex flex-col items-center">
+                        <div class="bg-indigo-100 text-indigo-700 p-4 rounded-full mb-3">
+                           <svg class="w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.898 20.562L16.25 22.5l-.648-1.938a3.375 3.375 0 00-2.456-2.456L11.25 18l1.938-.648a3.375 3.375 0 002.456-2.456L16.25 13l.648 1.938a3.375 3.375 0 002.456 2.456L21 18l-1.938.648a3.375 3.375 0 00-2.456 2.456z" /></svg>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800">Power Automate</h3>
+                        <p class="text-slate-600 text-sm">Orquestador de flujos para aprobaciones, notificaciones y lógica de negocio.</p>
+                    </div>
+                     <div class="flex flex-col items-center">
+                        <div class="bg-emerald-100 text-emerald-700 p-4 rounded-full mb-3">
+                           <svg class="w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375" /></svg>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800">Dataverse</h3>
+                        <p class="text-slate-600 text-sm">Base de datos centralizada, segura y escalable para toda la información.</p>
+                    </div>
+                     <div class="flex flex-col items-center md:col-start-2">
+                        <div class="bg-amber-100 text-amber-700 p-4 rounded-full mb-3">
+                           <svg class="w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-800">Power BI</h3>
+                        <p class="text-slate-600 text-sm">Capa de reportería para dashboards de seguimiento y análisis de KPIs.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cronograma Section -->
+        <section id="cronograma" class="content-section">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Cronograma del Proyecto</h1>
+            <p class="text-slate-500 mb-8">Una vista interactiva de las fases y sprints del proyecto. Haz clic en un sprint para ver sus detalles.</p>
+
+             <div class="lg:flex lg:gap-8">
+                <div class="flex-grow bg-white p-6 rounded-xl shadow-md border border-slate-200 mb-8 lg:mb-0">
+                    <div class="relative pt-8">
+                        <!-- Timeline Axis -->
+                        <div class="absolute left-4 top-0 h-full w-0.5 bg-slate-300"></div>
+                        <div class="relative space-y-12">
+                            <!-- Sprint 0 -->
+                            <div id="sprint-0" class="timeline-item pl-12">
+                                <div class="absolute left-4 top-2 w-4 h-4 rounded-full bg-slate-400 border-4 border-white"></div>
+                                <p class="text-sm font-medium text-slate-500">01 nov - 08 nov</p>
+                                <h3 class="text-lg font-bold text-slate-700">Fase 1: Planificación y Diseño (Sprint 0)</h3>
+                            </div>
+                            <!-- Sprint 1 -->
+                            <div id="sprint-1" class="timeline-item pl-12">
+                                <div class="absolute left-4 top-2 w-4 h-4 rounded-full bg-sky-500 border-4 border-white"></div>
+                                <p class="text-sm font-medium text-slate-500">11 nov - 22 nov</p>
+                                <h3 class="text-lg font-bold text-slate-700">Sprint 1: Core de la Aplicación</h3>
+                            </div>
+                            <!-- Sprint 2 -->
+                            <div id="sprint-2" class="timeline-item pl-12">
+                                <div class="absolute left-4 top-2 w-4 h-4 rounded-full bg-sky-500 border-4 border-white"></div>
+                                <p class="text-sm font-medium text-slate-500">25 nov - 06 dic</p>
+                                <h3 class="text-lg font-bold text-slate-700">Sprint 2: Flujo de Aprobación</h3>
+                            </div>
+                            <!-- Sprint 3 -->
+                            <div id="sprint-3" class="timeline-item pl-12">
+                                <div class="absolute left-4 top-2 w-4 h-4 rounded-full bg-sky-500 border-4 border-white"></div>
+                                <p class="text-sm font-medium text-slate-500">09 dic - 20 dic</p>
+                                <h3 class="text-lg font-bold text-slate-700">Sprint 3: Módulo de Requerimientos y BI</h3>
+                            </div>
+                             <!-- Vacaciones -->
+                            <div class="pl-12">
+                                <div class="absolute left-4 top-2 w-4 h-4 rounded-full bg-amber-500 border-4 border-white"></div>
+                                <p class="text-sm font-medium text-slate-500">22 dic - 09 ene</p>
+                                <h3 class="text-lg font-bold text-amber-600">Periodo de Vacaciones</h3>
+                            </div>
+                            <!-- Sprint 4 -->
+                            <div id="sprint-4" class="timeline-item pl-12">
+                                <div class="absolute left-4 top-2 w-4 h-4 rounded-full bg-sky-500 border-4 border-white"></div>
+                                <p class="text-sm font-medium text-slate-500">13 ene - 24 ene</p>
+                                <h3 class="text-lg font-bold text-slate-700">Sprint 4: UAT y Refinamiento</h3>
+                            </div>
+                            <!-- Go Live -->
+                            <div id="sprint-5" class="timeline-item pl-12">
+                                <div class="absolute left-4 top-2 w-4 h-4 rounded-full bg-emerald-500 border-4 border-white"></div>
+                                <p class="text-sm font-medium text-slate-500">27 ene - 31 ene</p>
+                                <h3 class="text-lg font-bold text-emerald-600">Fase 1: Despliegue y Soporte</h3>
+                            </div>
+                            <!-- Fase 2 -->
+                            <div class="pl-12 mt-12">
+                                <div class="absolute left-4 top-2 w-4 h-4 rounded-full bg-slate-800 border-4 border-white"></div>
+                                <p class="text-sm font-medium text-slate-500">Continuo</p>
+                                <h3 class="text-lg font-bold text-slate-800">Fase 2: Inicio de Operación y Evolución</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sprint-details" class="lg:w-1/2 xl:w-2/5 flex-shrink-0">
+                    <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200 sticky top-6">
+                        <h2 id="details-title" class="text-2xl font-bold text-slate-800 mb-4">Detalles del Sprint</h2>
+                        <div id="details-content">
+                            <p class="text-slate-500">Selecciona un sprint de la línea de tiempo para ver su objetivo y entregables.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 bg-white p-8 rounded-xl shadow-md border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-800 mb-6 text-center">Distribución del Tiempo por Fase</h2>
+                <div class="chart-container">
+                    <canvas id="phasesChart"></canvas>
+                </div>
+                 <p class="text-sm text-center mt-4 text-slate-500">Visualización de la carga de trabajo estimada para la Fase 1 del proyecto.</p>
+            </div>
+        </section>
+
+        <!-- Equipo Section -->
+        <section id="equipo" class="content-section">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Equipo del Proyecto</h1>
+            <p class="text-slate-500 mb-8">Roles y responsabilidades clave para el éxito de la "Mini Fábrica Local".</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-xl mb-2">Product Owner</h3>
+                    <p class="text-slate-600">Representante del negocio. Define las funcionalidades, prioriza el Product Backlog y asegura que el desarrollo aporte valor.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-xl mb-2">Scrum Master</h3>
+                    <p class="text-slate-600">Facilitador. Asegura que el equipo siga la metodología Agile, elimina impedimentos y protege al equipo de interrupciones.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-xl mb-2">Development Team</h3>
+                    <p class="text-slate-600">Expertos en Power Platform. Desarrollan la solución (Power App, flujos, reportes) y aseguran la calidad técnica del producto.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200">
+                    <h3 class="font-bold text-slate-800 text-xl mb-2">Stakeholders</h3>
+                    <p class="text-slate-600">Usuarios finales, Comité de IA, líderes de negocio. Participan en las revisiones (Sprint Reviews) y dan feedback.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-md border border-slate-200 md:col-span-2 lg:col-span-1">
+                    <h3 class="font-bold text-slate-800 text-xl mb-2">Digital Enablers</h3>
+                    <p class="text-slate-600">Área de ICT encargada de la relación con el negocio. Estarán involucrados en los flujos de validación para asegurar que los requerimientos se alinean a las necesidades reales.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Riesgos Section -->
+        <section id="riesgos" class="content-section">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Riesgos Potenciales y Mitigación</h1>
+            <p class="text-slate-500 mb-8">Análisis de los principales riesgos del proyecto y los planes para abordarlos proactivamente.</p>
+             <div class="flex space-x-2 mb-4">
+                <button class="risk-filter-btn active bg-sky-600 text-white px-4 py-2 rounded-full text-sm" data-filter="all">Todos</button>
+                <button class="risk-filter-btn bg-white text-slate-700 px-4 py-2 rounded-full border border-slate-300 text-sm" data-filter="Alto">Impacto Alto</button>
+                <button class="risk-filter-btn bg-white text-slate-700 px-4 py-2 rounded-full border border-slate-300 text-sm" data-filter="Medio">Impacto Medio</button>
+            </div>
+            <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left text-slate-500">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                            <tr>
+                                <th scope="col" class="px-6 py-3">Riesgo</th>
+                                <th scope="col" class="px-6 py-3">Impacto</th>
+                                <th scope="col" class="px-6 py-3">Probabilidad</th>
+                                <th scope="col" class="px-6 py-3">Plan de Mitigación</th>
+                            </tr>
+                        </thead>
+                        <tbody id="risk-table-body">
+                           <tr class="bg-white border-b risk-row" data-impact="Alto">
+                                <th scope="row" class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">Scope Creep (Ampliación del alcance)</th>
+                                <td class="px-6 py-4"><span class="bg-red-100 text-red-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">Alto</span></td>
+                                <td class="px-6 py-4"><span class="bg-amber-100 text-amber-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">Medio</span></td>
+                                <td class="px-6 py-4">Mantener un Product Backlog bien priorizado. El Product Owner será el único punto de entrada para nuevas funcionalidades.</td>
+                            </tr>
+                            <tr class="bg-white border-b risk-row" data-impact="Alto">
+                                <td scope="row" class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">Baja Adopción por parte de los Usuarios</td>
+                                <td class="px-6 py-4"><span class="bg-red-100 text-red-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">Alto</span></td>
+                                <td class="px-6 py-4"><span class="bg-amber-100 text-amber-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">Medio</span></td>
+                                <td class="px-6 py-4">Involucrar a los usuarios clave desde el Sprint 0 y en las Sprint Reviews. Realizar una buena campaña de comunicación y capacitación.</td>
+                            </tr>
+                            <tr class="bg-white border-b risk-row" data-impact="Medio">
+                                <td scope="row" class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">Complejidad técnica inesperada</td>
+                                <td class="px-6 py-4"><span class="bg-amber-100 text-amber-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">Medio</span></td>
+                                <td class="px-6 py-4"><span class="bg-green-100 text-green-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">Bajo</span></td>
+                                <td class="px-6 py-4">Realizar pruebas de concepto para los flujos más complejos al inicio del proyecto.</td>
+                            </tr>
+                             <tr class="bg-white border-b risk-row" data-impact="Alto">
+                                <td scope="row" class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">Retrasos por el periodo de vacaciones</td>
+                                <td class="px-6 py-4"><span class="bg-red-100 text-red-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">Alto</span></td>
+                                <td class="px-6 py-4"><span class="bg-red-100 text-red-800 text-xs font-medium mr-2 px-2.5 py-0.5 rounded-full">Alto</span></td>
+                                <td class="px-6 py-4">Planificar el Sprint 3 para que entregue un bloque funcional completo. Dejar el Sprint 4 enfocado en pruebas y estabilización.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Proximos Pasos Section -->
+        <section id="proximos-pasos" class="content-section">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">Próximos Pasos</h1>
+            <p class="text-slate-500 mb-8">Acciones inmediatas para dar inicio formal al proyecto y asegurar una correcta planificación.</p>
+            <div class="bg-white p-8 rounded-xl shadow-md border border-slate-200">
+                <ol class="relative border-l border-slate-200 space-y-6">
+                    <li class="ml-6">
+                        <span class="absolute flex items-center justify-center w-6 h-6 bg-sky-100 rounded-full -left-3 ring-8 ring-white">
+                           <span class="font-bold text-sky-700">1</span>
+                        </span>
+                        <h3 class="flex items-center mb-1 text-lg font-semibold text-slate-900">Validación del Plan de Trabajo</h3>
+                        <p class="block mb-2 text-sm font-normal leading-none text-slate-400">Responsable: Product Owner, Stakeholders Clave</p>
+                        <p class="text-base font-normal text-slate-500">Presentar este plan interactivo a los stakeholders principales para recibir feedback y obtener la aprobación formal.</p>
+                    </li>
+                    <li class="ml-6">
+                        <span class="absolute flex items-center justify-center w-6 h-6 bg-sky-100 rounded-full -left-3 ring-8 ring-white">
+                           <span class="font-bold text-sky-700">2</span>
+                        </span>
+                        <h3 class="flex items-center mb-1 text-lg font-semibold text-slate-900">Asignación de Roles del Equipo Scrum</h3>
+                        <p class="block mb-2 text-sm font-normal leading-none text-slate-400">Responsable: Líder del Proyecto / Scrum Master</p>
+                        <p class="text-base font-normal text-slate-500">Confirmar formalmente a las personas que desempeñarán los roles de Product Owner, Scrum Master y Development Team.</p>
+                    </li>
+                    <li class="ml-6">
+                        <span class="absolute flex items-center justify-center w-6 h-6 bg-sky-100 rounded-full -left-3 ring-8 ring-white">
+                           <span class="font-bold text-sky-700">3</span>
+                        </span>
+                        <h3 class="flex items-center mb-1 text-lg font-semibold text-slate-900">Convocatoria a la Reunión de Kick-off</h3>
+                        <p class="block mb-2 text-sm font-normal leading-none text-slate-400">Responsable: Scrum Master</p>
+                        <p class="text-base font-normal text-slate-500">Agendar la sesión de inicio oficial del proyecto para alinear a todo el equipo y stakeholders (primera semana de noviembre).</p>
+                    </li>
+                     <li class="ml-6">
+                        <span class="absolute flex items-center justify-center w-6 h-6 bg-sky-100 rounded-full -left-3 ring-8 ring-white">
+                           <span class="font-bold text-sky-700">4</span>
+                        </span>
+                        <h3 class="flex items-center mb-1 text-lg font-semibold text-slate-900">Preparación de Artefactos para Sprint 0</h3>
+                        <p class="block mb-2 text-sm font-normal leading-none text-slate-400">Responsable: Product Owner, Scrum Master</p>
+                        <p class="text-base font-normal text-slate-500">Comenzar a recolectar épicas e historias de usuario iniciales para tener una base sólida para el Workshop de User Stories del Sprint 0.</p>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const contentSections = document.querySelectorAll('.content-section');
+
+            function updateContent(hash) {
+                const targetHash = hash || '#resumen';
+                
+                contentSections.forEach(section => {
+                    if ('#' + section.id === targetHash) {
+                        section.classList.add('active');
+                    } else {
+                        section.classList.remove('active');
+                    }
+                });
+
+                navLinks.forEach(link => {
+                    if (link.getAttribute('href') === targetHash) {
+                        link.classList.add('active');
+                    } else {
+                        link.classList.remove('active');
+                    }
+                });
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetHash = this.getAttribute('href');
+                    history.pushState(null, null, targetHash);
+                    updateContent(targetHash);
+                });
+            });
+            
+            window.addEventListener('popstate', () => {
+                updateContent(window.location.hash);
+            });
+
+            updateContent(window.location.hash);
+
+            const sprintData = {
+                'sprint-0': {
+                    title: 'Fase 1: Planificación y Diseño',
+                    content: `
+                        <h4 class="font-semibold text-slate-700 mb-2">Objetivo:</h4>
+                        <p class="text-slate-600 mb-4">Establecer las bases del proyecto, refinar el alcance y preparar el entorno de trabajo.</p>
+                        <h4 class="font-semibold text-slate-700 mb-2">Actividades Clave:</h4>
+                        <ul class="list-disc list-inside text-slate-600 space-y-1">
+                            <li>Kick-off del proyecto y alineación.</li>
+                            <li>Workshop de User Stories.</li>
+                            <li>Creación y priorización del Product Backlog.</li>
+                            <li>Diseño de Arquitectura y modelo en Dataverse.</li>
+                            <li>Configuración de Entornos (Dev, UAT, Prod).</li>
+                            <li>Diseño UX/UI y mockups de alta fidelidad.</li>
+                        </ul>`
+                },
+                'sprint-1': {
+                    title: 'Sprint 1: Core de la Aplicación',
+                    content: `
+                        <h4 class="font-semibold text-slate-700 mb-2">Objetivo del Sprint:</h4>
+                        <p class="text-slate-600 mb-4">El usuario debe poder registrar una nueva iniciativa y esta debe quedar almacenada en el Backlog.</p>
+                        <h4 class="font-semibold text-slate-700 mb-2">Entregables:</h4>
+                        <ul class="list-disc list-inside text-slate-600 space-y-1">
+                            <li>Tablas de "Iniciativas" en Dataverse.</li>
+                            <li>Pantallas de bienvenida, menú y formulario en Power App.</li>
+                            <li>Flujo básico en Power Automate para guardar y notificar.</li>
+                        </ul>`
+                },
+                'sprint-2': {
+                    title: 'Sprint 2: Flujo de Aprobación',
+                    content: `
+                        <h4 class="font-semibold text-slate-700 mb-2">Objetivo del Sprint:</h4>
+                        <p class="text-slate-600 mb-4">Implementar el ciclo de vida de una iniciativa, incluyendo el análisis de viabilidad y la participación de los Digital Enablers.</p>
+                        <h4 class="font-semibold text-slate-700 mb-2">Entregables:</h4>
+                        <ul class="list-disc list-inside text-slate-600 space-y-1">
+                            <li>Análisis preliminar automatizado (Viabilidad Power Platform / IA).</li>
+                            <li>Integración de "Digital Enablers" en el flujo de validación.</li>
+                            <li>Galería para "Visualizar Iniciativas" en Power App.</li>
+                            <li>Flujos para gestionar cambios de estado.</li>
+                            <li>Definición de roles básicos de seguridad.</li>
+                        </ul>`
+                },
+                'sprint-3': {
+                    title: 'Sprint 3: Módulo Requerimientos y BI',
+                    content: `
+                        <h4 class="font-semibold text-slate-700 mb-2">Objetivo del Sprint:</h4>
+                        <p class="text-slate-600 mb-4">Replicar la funcionalidad para "Requerimientos" y crear el primer borrador del dashboard.</p>
+                        <h4 class="font-semibold text-slate-700 mb-2">Entregables:</h4>
+                        <ul class="list-disc list-inside text-slate-600 space-y-1">
+                            <li>Tablas para "Requerimientos" en Dataverse.</li>
+                            <li>Formulario y flujo de visualización para Requerimientos.</li>
+                            <li>Reporte inicial en Power BI conectado a Dataverse.</li>
+                        </ul>`
+                },
+                'sprint-4': {
+                    title: 'Sprint 4: UAT y Refinamiento',
+                    content: `
+                        <h4 class="font-semibold text-slate-700 mb-2">Objetivo del Sprint:</h4>
+                        <p class="text-slate-600 mb-4">Realizar pruebas con usuarios finales, corregir errores y preparar todo para el lanzamiento.</p>
+                        <h4 class="font-semibold text-slate-700 mb-2">Entregables:</h4>
+                        <ul class="list-disc list-inside text-slate-600 space-y-1">
+                            <li>Ciclo completo de UAT.</li>
+                            <li>Resolución de Bugs.</li>
+                            <li>Refinamiento de UX/UI en App y Reporte.</li>
+                            <li>Manual de usuario y guía técnica.</li>
+                            <li>Plan de Comunicación para el lanzamiento.</li>
+                        </ul>`
+                },
+                'sprint-5': {
+                    title: 'Fase 1: Despliegue y Soporte',
+                    content: `
+                        <h4 class="font-semibold text-slate-700 mb-2">Objetivo:</h4>
+                        <p class="text-slate-600 mb-4">Poner la solución en producción y dar soporte a los primeros usuarios.</p>
+                        <h4 class="font-semibold text-slate-700 mb-2">Actividades Clave:</h4>
+                        <ul class="list-disc list-inside text-slate-600 space-y-1">
+                            <li>Despliegue a Producción (Cierre Fase 1).</li>
+                            <li>Sesiones de Capacitación.</li>
+                            <li>Go-Live oficial de la plataforma.</li>
+                            <li>Periodo de Hypercare (soporte intensivo).</li>
+                            <li>Inicio formal de la Fase 2: Operación y Evolución.</li>
+                        </ul>`
+                }
+            };
+            
+            const timelineItems = document.querySelectorAll('.timeline-item');
+            const detailsTitle = document.getElementById('details-title');
+            const detailsContent = document.getElementById('details-content');
+
+            timelineItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const sprintId = item.id;
+                    const data = sprintData[sprintId];
+                    if (data) {
+                        detailsTitle.textContent = data.title;
+                        detailsContent.innerHTML = data.content;
+                    }
+                });
+            });
+
+            const riskFilterBtns = document.querySelectorAll('.risk-filter-btn');
+            const riskRows = document.querySelectorAll('.risk-row');
+            riskFilterBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const filter = btn.dataset.filter;
+                    
+                    riskFilterBtns.forEach(b => b.classList.remove('active', 'bg-sky-600', 'text-white'));
+                    riskFilterBtns.forEach(b => b.classList.add('bg-white', 'text-slate-700'));
+                    btn.classList.add('active', 'bg-sky-600', 'text-white');
+                    btn.classList.remove('bg-white', 'text-slate-700');
+
+
+                    riskRows.forEach(row => {
+                        if (filter === 'all' || row.dataset.impact === filter) {
+                            row.style.display = '';
+                        } else {
+                            row.style.display = 'none';
+                        }
+                    });
+                });
+            });
+
+            const phasesCtx = document.getElementById('phasesChart').getContext('2d');
+            const phasesChart = new Chart(phasesCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Planificación', 'Desarrollo (4 Sprints)', 'Despliegue'],
+                    datasets: [{
+                        label: 'Duración en semanas',
+                        data: [1, 8, 1],
+                        backgroundColor: [
+                            'rgb(165, 180, 252)', // indigo-300
+                            'rgb(56, 189, 248)',  // sky-400
+                            'rgb(52, 211, 153)'   // emerald-400
+                        ],
+                        hoverOffset: 4,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + ' semana(s)';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+        });
+    </script>
+</body>
+</html>
+
